@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>6/45 로또 구매</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 50px; }
+        .box-container { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .ticket-box { border: 2px solid #ddd; padding: 20px; width: 300px; border-radius: 10px; }
+        .btn { padding: 10px 20px; font-size: 16px; cursor: pointer; color: white; border: none; border-radius: 5px; margin-top: 10px;}
+        .btn-auto { background-color: #4CAF50; }
+        .btn-auto:hover { background-color: #45a049; }
+        .btn-manual { background-color: #2196F3; }
+        .btn-manual:hover { background-color: #0b7dda; }
+        .number-ball { display: inline-block; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; border: 1px solid #ccc; background-color: #f9f9f9; margin: 2px; font-weight: bold; }
+        .num-input { width: 35px; padding: 5px; text-align: center; margin: 2px; }
+        .rank-badge { display: inline-block; padding: 5px 10px; border-radius: 20px; font-weight: bold; margin-left: 10px; font-size: 14px; }
+        .rank-123 { background-color: #ffeb3b; color: #d84315; }
+        .rank-45 { background-color: #e0e0e0; color: #424242; }
+        .rank-fail { background-color: #ffebee; color: #c62828; }
+        .rank-wait { background-color: #e8efaf; color: #558b2f; }
+    </style>
+</head>
+<body>
+    <h1>🎰 6/45 로또 시스템</h1>
+    <p>안녕하세요, <b>{{ request.user.username }}</b>님!</p>
+
+    <!-- 관리자라면 추첨 페이지로 가는 버튼 표시 -->
+    {% if request.user.is_superuser %}
+        <a href="{% url 'lotto:draw_view' %}" style="display: inline-block; margin-bottom: 20px; padding: 10px; background-color: #ff9800; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">👑 관리자 추첨 페이지로 이동</a>
+    {% endif %}
+
+    {% if error_message %}
+        <p style="color: red; font-weight: bold;">{{ error_message }}</p>
+    {% endif %}
+
+    <div class="box-container">
+        <!-- 자동 구매 -->
+        <div class="ticket-box">
+            <h3>자동 번호 구매</h3>
+            <form method="POST" action="{% url 'lotto:buy_ticket' %}">
+                {% csrf_token %}
+                <button type="submit" name="buy_type" value="auto" class="btn btn-auto">자동 발급받기</button>
+            </form>
+        </div>
+
+        <!-- 수동 구매 -->
+        <div class="ticket-box">
+            <h3>수동 번호 구매</h3>
+            <form method="POST" action="{% url 'lotto:buy_ticket' %}">
+                {% csrf_token %}
+                <div>
+                    <input type="number" class="num-input" name="num1" min="1" max="45" required>
+                    <input type="number" class="num-input" name="num2" min="1" max="45" required>
+                    <input type="number" class="num-input" name="num3" min="1" max="45" required>
+                    <br>
+                    <input type="number" class="num-input" name="num4" min="1" max="45" required>
+                    <input type="number" class="num-input" name="num5" min="1" max="45" required>
+                    <input type="number" class="num-input" name="num6" min="1" max="45" required>
+                </div>
+                <button type="submit" name="buy_type" value="manual" class="btn btn-manual">수동 발급받기</button>
+            </form>
+        </div>
+    </div>
+
+    <hr style="width: 80%; margin: 30px auto;">
+
+    <!-- 당첨 결과 및 구매 내역 출력 -->
+    <h2>나의 로또 티켓 확인</h2>
+    {% if my_tickets %}
+        {% for ticket in my_tickets %}
+            <div style="margin-bottom: 15px; padding: 10px; border: 1px dashed #ccc; width: 60%; margin: 0 auto; border-radius: 8px;">
+                <span style="font-size: 14px; color: gray;">
+                    {% if ticket.draw %}
+                        <b>[{{ ticket.draw.draw_no }}회차]</b> 
+                    {% else %}
+                        [진행중] 
+                    {% endif %}
+                </span>
+                
+                <span>
+                    {% for num in ticket.numbers %}
+                        <span class="number-ball">{{ num }}</span>
+                    {% endfor %}
+                </span>
+                
+                {% if ticket.is_auto %}
+                    <span style="color: #4CAF50; font-weight: bold; font-size: 12px;">(자동)</span>
+                {% else %}
+                    <span style="color: #2196F3; font-weight: bold; font-size: 12px;">(수동)</span>
+                {% endif %}
+
+                <!-- 등수 뱃지 출력 -->
+                {% if ticket.rank == "🥇 1등" or ticket.rank == "🥈 2등" or ticket.rank == "🥉 3등" %}
+                    <span class="rank-badge rank-123">{{ ticket.rank }}</span>
+                {% elif ticket.rank == "4등" or ticket.rank == "5등" %}
+                    <span class="rank-badge rank-45">{{ ticket.rank }}</span>
+                {% elif ticket.rank == "꽝 (낙첨)" %}
+                    <span class="rank-badge rank-fail">{{ ticket.rank }}</span>
+                {% else %}
+                    <span class="rank-badge rank-wait">{{ ticket.rank }}</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>아직 구매한 내역이 없습니다.</p>
+    {% endif %}
+
+</body>
+</html>

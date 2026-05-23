@@ -1,0 +1,9 @@
+# 보안 파일
+.env
+
+# 파이썬 캐시 파일
+__pycache__/
+*.pyc
+
+# 장고 기본 DB (Docker를 쓰지만 혹시 몰라서 추가)
+db.sqlite3

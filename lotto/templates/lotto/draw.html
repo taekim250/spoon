@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>관리자 추첨 페이지</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin-top: 50px; }
+        .draw-box { background-color: #fff3e0; border: 2px solid #ff9800; padding: 30px; width: 400px; margin: 0 auto 30px; border-radius: 10px; }
+        .btn-draw { padding: 15px 30px; font-size: 20px; font-weight: bold; cursor: pointer; background-color: #ff9800; color: white; border: none; border-radius: 8px; }
+        .btn-draw:hover { background-color: #e68a00; }
+        .number-ball { display: inline-block; width: 35px; height: 35px; line-height: 35px; border-radius: 50%; background-color: #ffcc80; margin: 2px; font-weight: bold; }
+        .bonus-ball { background-color: #ff5252; color: white; }
+        table { margin: 0 auto; border-collapse: collapse; width: 80%; }
+        th, td { border: 1px solid #ddd; padding: 12px; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <h1>👑 관리자 전용 로또 추첨</h1>
+    <p>현재 로그인: <b>{{ request.user.username }}</b> (관리자)</p>
+
+    <!-- 추첨 버튼 -->
+    <div class="draw-box">
+        <h3>새로운 회차 추첨하기</h3>
+        <p>버튼을 누르면 당첨 번호가 즉시 생성되며,<br>아직 추첨되지 않은 모든 티켓이 이번 회차로 마감됩니다.</p>
+        <form method="POST" action="{% url 'lotto:draw_view' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-draw">🎲 로또 추첨 시작!</button>
+        </form>
+    </div>
+
+    <!-- 역대 추첨 내역 -->
+    <h2>역대 추첨 내역</h2>
+    {% if draws %}
+        <table>
+            <tr>
+                <th>회차</th>
+                <th>당첨 번호</th>
+                <th>보너스 번호</th>
+                <th>추첨 일시</th>
+            </tr>
+            {% for draw in draws %}
+            <tr>
+                <td><b>{{ draw.draw_no }}회</b></td>
+                <td>
+                    {% for num in draw.numbers %}
+                        <span class="number-ball">{{ num }}</span>
+                    {% endfor %}
+                </td>
+                <td><span class="number-ball bonus-ball">{{ draw.bonus_number }}</span></td>
+                <td style="color: gray; font-size: 14px;">{{ draw.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>아직 진행된 추첨이 없습니다.</p>
+    {% endif %}
+
+    <br><br>
+    <a href="{% url 'lotto:buy_ticket' %}" style="text-decoration: none; color: blue;">← 로또 구매 페이지로 돌아가기</a>
+</body>
+</html>

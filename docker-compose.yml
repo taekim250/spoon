@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  # --- 데이터베이스 컨테이너 설정 ---
+  db:
+    image: postgres:15                  # 공식 PostgreSQL 15 버전 이미지를 다운로드
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # 컨테이너가 꺼져도 DB 데이터가 지워지지 않게 보존
+    env_file:
+      - .env                            # 데이터베이스 비밀번호를 외부 파일(.env)에서 읽어옴
+
+  # --- 장고 웹 서버 컨테이너 설정 ---
+  web:
+    build: .                            # 같은 폴더에 있는 Dockerfile을 기반으로 컴퓨터를 빌드
+    command: python manage.py runserver 0.0.0.0:8000 # 컨테이너가 켜지면 실행할 장고 서버 켜기 명령
+    volumes:
+      - .:/code                         # 내 컴퓨터의 코드가 수정되면 컨테이너 내부에도 실시간 반영
+    ports:
+      - "8000:8000"                     # 내 컴퓨터의 8000번 포트와 컨테이너의 8000번 포트를 연결
+    env_file:
+      - .env                            # 장고 설정에 필요한 환경변수 로드
+    depends_on:
+      - db                              # DB 컨테이너가 먼저 완전히 켜진 후에 웹 서버를 실행
+
+# DB 데이터를 저장할 실제 물리적 공간 정의
+volumes:
+  postgres_data:
